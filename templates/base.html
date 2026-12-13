@@ -101,9 +101,9 @@
 
             {% if current_user.is_authenticated %}
 
-                <span class="navbar-text text-white me-3">
-                    Olá, {{ current_user.nome }}!
-                </span>
+                <a class="nav-link text-white me-3" href="{{ url_for('perfil') }}">
+                    Meu perfil ({{ current_user.nome }})
+                </a>
 
                 <form method="POST"
                       action="{{ url_for('logout') }}">

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block titulo %}Meu perfil - AgroGest{% endblock %}
+{% block conteudo %}
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-6">
+        <div class="card card-agrogest shadow-sm">
+            <div class="card-body p-4">
+                <h2 class="titulo-principal mb-3">Meu perfil</h2>
+                <p class="text-muted">Tipo de conta: {{ "Proprietário" if current_user.perfil == "proprietario" else "Fornecedor" }}.</p>
+                <p>Atualize seus dados de acesso. Para manter a senha atual, deixe os campos de nova senha em branco.</p>
+                <form method="POST">
+                    {{ form.hidden_tag() }}
+                    {% for campo in [form.nome, form.email, form.senha_atual, form.nova_senha, form.confirmar_nova_senha] %}
+                        <div class="mb-3">
+                            {{ campo.label(class="form-label") }}
+                            {% if campo.name == "senha_atual" %}
+                                {{ campo(class="form-control", autocomplete="current-password") }}
+                            {% elif campo.name in ["nova_senha", "confirmar_nova_senha"] %}
+                                {{ campo(class="form-control", autocomplete="new-password") }}
+                            {% else %}
+                                {{ campo(class="form-control") }}
+                            {% endif %}
+                            {% for erro in campo.errors %}
+                                <div class="text-danger small">{{ erro }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endfor %}
+                    {{ form.enviar(class="btn btn-agrogest") }}
+                    <a href="{{ url_for('inicio') }}" class="btn btn-outline-secondary">Voltar</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -14,9 +14,10 @@ from flask_login import (
     login_required, current_user
 )
 from flask_wtf.csrf import CSRFProtect
+from sqlalchemy.exc import IntegrityError
 
 from models import db, Usuario, Fornecedor, Entrega
-from forms import CadastroForm, LoginForm, FornecedorForm, EntregaForm
+from forms import CadastroForm, LoginForm, FornecedorForm, EntregaForm, PerfilForm
 
 from pagamentos import pagamentos_bp
 from portal_fornecedor import portal_bp
@@ -30,7 +31,9 @@ from estoque import estoque_bp
 app = Flask(__name__)
 
 app.config["SECRET_KEY"] = os.environ.get("AGROGEST_SECRET_KEY")
-app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///agrogest.db"
+app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get(
+    "AGROGEST_DATABASE_URI", "sqlite:///agrogest.db"
+)
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
 if not app.config["SECRET_KEY"]:
@@ -165,6 +168,40 @@ def logout():
     logout_user()
     flash("Você saiu da sua conta.", "info")
     return redirect(url_for("inicio"))
+
+
+# =====================================
+# PERFIL DO USUÁRIO
+# =====================================
+
+@app.route("/perfil", methods=["GET", "POST"])
+@login_required
+def perfil():
+    form = PerfilForm(obj=current_user)
+    if form.validate_on_submit():
+        if not current_user.verificar_senha(form.senha_atual.data):
+            flash("Senha atual incorreta.", "danger")
+            return render_template("perfil.html", form=form)
+        existente = Usuario.query.filter(
+            Usuario.email == form.email.data, Usuario.id != current_user.id
+        ).first()
+        if existente:
+            flash("Este e-mail já está cadastrado.", "danger")
+            return render_template("perfil.html", form=form)
+
+        current_user.nome = form.nome.data
+        current_user.email = form.email.data
+        if form.nova_senha.data:
+            current_user.definir_senha(form.nova_senha.data)
+        try:
+            db.session.commit()
+        except IntegrityError:
+            db.session.rollback()
+            flash("Não foi possível salvar: e-mail já utilizado.", "danger")
+            return render_template("perfil.html", form=form)
+        flash("Perfil atualizado com sucesso!", "success")
+        return redirect(url_for("perfil"))
+    return render_template("perfil.html", form=form)
 
 
 # =====================================
@@ -526,6 +563,22 @@ def editar_entrega(id):
         form=form,
         titulo="Editar entrega"
     )
+
+
+@app.route("/entregas/<int:id>/excluir", methods=["POST"])
+@somente_proprietario
+def excluir_entrega(id):
+    # A condição no DELETE impede a exclusão de registros já pagos.
+    removidas = Entrega.query.filter_by(
+        id=id, situacao="nao_paga"
+    ).delete(synchronize_session=False)
+    if removidas == 1:
+        db.session.commit()
+        flash("Entrega não paga excluída.", "success")
+    else:
+        db.session.rollback()
+        flash("Entrega inexistente ou já paga; exclusão não permitida.", "warning")
+    return redirect(url_for("listar_entregas"))
 
 
 # =====================================

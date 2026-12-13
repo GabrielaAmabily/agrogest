@@ -16,9 +16,11 @@ O AgroGest centraliza o cadastro de fornecedores, o registro de entregas de mora
 
 **Fornecedores:** cadastro, consulta e edição; ativação/desativação; prevenção de CPF/CNPJ duplicado; vinculação de conta de acesso.
 
-**Entregas e pagamentos:** data, fornecedor, quantidade de caixas e preço unitário; total calculado automaticamente; filtros por fornecedor, datas e situação; confirmação de pagamentos; bloqueio de edição de entregas pagas pelo fluxo normal; relatórios PDF.
+**Entregas e pagamentos:** data, fornecedor, quantidade de caixas e preço unitário; total calculado automaticamente; filtros por fornecedor, datas e situação; confirmação de pagamentos; bloqueio de edição e exclusão de entregas pagas pelo fluxo normal; exclusão de entregas não pagas mediante confirmação; relatórios PDF.
 
 **Estoque de insumos:** cadastro e edição; categorias, unidades e estoque mínimo; entradas separadas por lotes; saídas por ordem de validade; bloqueio de uso de lote vencido e de saída superior ao saldo; alertas de estoque mínimo e vencimentos; consulta e descarte de lotes, histórico de movimentações e inativação de insumos. Defensivos exigem validade e a edição da categoria não pode deixar lotes ativos sem validade.
+
+**Perfil de usuário:** proprietário e fornecedor podem atualizar seu nome, e-mail e senha em Meu perfil, confirmando a senha atual. O tipo de conta e o vínculo comercial não são alterados.
 
 **Segurança:** senhas armazenadas por hash; controle de acesso por perfil; isolamento das informações de fornecedores; proteção CSRF nos formulários da aplicação.
 
@@ -108,11 +110,9 @@ python -m pip install -r requirements-test.txt
 python -m pytest -v
 ```
 
-Os testes automatizados utilizam uma aplicação Flask isolada e um banco de dados SQLite temporário, sem acessar o banco de desenvolvimento.
+Os testes automatizados carregam a aplicação Flask real e usam um banco SQLite temporário por teste (configurado por `AGROGEST_DATABASE_URI`), sem acessar o banco de desenvolvimento.
 
-A suíte contém 8 testes automatizados, todos aprovados, abrangendo cálculos financeiros, bloqueio de edição após pagamento, entradas e saídas de estoque, saldo insuficiente, controle de validade, restrições de acesso e validação da categoria de defensivos.
-
-Resultado da última execução: 8 testes aprovados em 3,57 segundos, utilizando Python 3.13.3 e pytest 9.2.0.
+A suíte inclui os oito testes originais (cálculos financeiros, estoque, validade e restrições de acesso) e novos cenários de cadastro, login, logout, perfil, CRUD de entregas, permissões e CSRF. A execução anterior à ampliação registrou 8 testes aprovados em 3,57 segundos; execute os comandos acima para obter o resultado da versão atual.
 
 ## Estrutura do projeto
 
@@ -131,6 +131,18 @@ agrogest/
 ├── requirements-test.txt        # Dependências de teste
 └── README.md
 ```
+
+## Roteiro rápido de validação (Aula 08)
+
+1. Crie a conta proprietária e entre no sistema.
+2. Cadastre um fornecedor e uma entrega de 10 caixas a R$ 25,00; confira o total de R$ 250,00.
+3. Edite a quantidade e confirme o novo total; exclua uma entrega de teste ainda não paga.
+4. Registre outra entrega, confirme o pagamento e verifique que não é possível editá-la ou excluí-la pelo fluxo normal. Gere o relatório PDF.
+5. Cadastre um insumo, registre uma entrada e uma saída e confira o saldo e o histórico.
+6. Cadastre uma conta de fornecedor, vincule-a ao cadastro comercial e verifique que ela só consulta o seu histórico.
+7. Em Meu perfil, atualize nome ou e-mail confirmando a senha atual; opcionalmente troque a senha.
+
+Fornecedores e insumos são inativados em vez de apagados fisicamente, para preservar vínculos e histórico. Entregas não pagas admitem exclusão definitiva; entregas pagas são preservadas.
 
 ## Limitações e evoluções
 

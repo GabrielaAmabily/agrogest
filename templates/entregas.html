@@ -128,6 +128,13 @@
                                        class="btn btn-sm btn-outline-primary">
                                         Editar
                                     </a>
+                                    <form method="POST"
+                                          action="{{ url_for('excluir_entrega', id=entrega.id) }}"
+                                          class="d-inline"
+                                          onsubmit="return confirm('Excluir esta entrega não paga? Esta ação não pode ser desfeita.');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Excluir</button>
+                                    </form>
                                 {% else %}
                                     <span class="text-muted small">Bloqueada</span>
                                 {% endif %}

@@ -106,3 +106,29 @@ class EntregaForm(FlaskForm):
     )
 
     enviar = SubmitField("Salvar entrega")
+
+
+class PerfilForm(FlaskForm):
+    nome = StringField(
+        "Nome completo",
+        filters=[lambda valor: (valor or "").strip()],
+        validators=[DataRequired(), Length(min=3, max=100)]
+    )
+    email = StringField(
+        "E-mail",
+        filters=[lambda valor: (valor or "").strip().lower()],
+        validators=[
+            DataRequired(), Length(max=120),
+            Regexp(r"^[^\s@]+@[^\s@]+\.[^\s@]+$", message="Informe um e-mail válido.")
+        ]
+    )
+    senha_atual = PasswordField("Senha atual", validators=[DataRequired()])
+    nova_senha = PasswordField(
+        "Nova senha (opcional)",
+        validators=[Optional(), Length(min=8, max=128)]
+    )
+    confirmar_nova_senha = PasswordField(
+        "Confirmar nova senha",
+        validators=[EqualTo("nova_senha", message="As senhas não coincidem.")]
+    )
+    enviar = SubmitField("Salvar perfil")
