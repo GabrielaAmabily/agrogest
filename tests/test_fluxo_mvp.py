@@ -132,3 +132,62 @@ def test_csrf_bloqueia_post_sem_token(app, client):
     autenticar(client, usuario)
     app.config["WTF_CSRF_ENABLED"] = True
     assert client.post("/perfil", data={"nome": "Alterado"}).status_code == 400
+
+
+def test_pagamento_pdf_e_bloqueio_de_edicao(app, client):
+    dono = criar_usuario("proprietario", "Proprietario", "financeiro@teste.local")
+    autenticar(client, dono)
+    fornecedor = Fornecedor(nome="Fornecedor Pagamento")
+    db.session.add(fornecedor)
+    db.session.flush()
+    entrega = Entrega(fornecedor_id=fornecedor.id, data=date.today(),
+                      quantidade_caixas=10, valor_unitario=Decimal("25.00"))
+    db.session.add(entrega)
+    db.session.commit()
+    id_entrega = entrega.id
+    assert client.get("/pagamentos").status_code == 200
+    resposta = client.post("/pagamentos/confirmar", data={
+        "entrega_ids": str(id_entrega), "situacao": "nao_paga"
+    })
+    assert resposta.status_code == 302
+    db.session.refresh(entrega)
+    assert entrega.situacao == "paga"
+    assert client.post(f"/entregas/{id_entrega}/editar", data={
+        "fornecedor_id": fornecedor.id, "data": date.today().isoformat(),
+        "quantidade_caixas": 99, "valor_unitario": "25.00", "observacoes": ""
+    }).status_code == 302
+    db.session.refresh(entrega)
+    assert entrega.quantidade_caixas == 10
+    resposta = client.get("/pagamentos/pdf?situacao=paga")
+    assert resposta.status_code == 200
+    assert resposta.mimetype == "application/pdf"
+    assert resposta.data.startswith(b"%PDF-")
+
+
+def test_portal_isola_historico_entre_fornecedores(app, client):
+    conta_a = criar_usuario("fornecedor", "Conta A", "contaa@teste.local")
+    conta_b = criar_usuario("fornecedor", "Conta B", "contab@teste.local")
+    fornecedor_a = Fornecedor(nome="Fornecedor A", usuario_id=conta_a.id)
+    fornecedor_b = Fornecedor(nome="Fornecedor B", usuario_id=conta_b.id)
+    db.session.add_all([fornecedor_a, fornecedor_b])
+    db.session.flush()
+    db.session.add_all([
+        Entrega(fornecedor_id=fornecedor_a.id, data=date.today(),
+                quantidade_caixas=2, valor_unitario=Decimal("25.00"),
+                observacoes="MARCADOR-EXCLUSIVO-A"),
+        Entrega(fornecedor_id=fornecedor_b.id, data=date.today(),
+                quantidade_caixas=3, valor_unitario=Decimal("30.00"),
+                observacoes="MARCADOR-EXCLUSIVO-B"),
+    ])
+    db.session.commit()
+    autenticar(client, conta_a)
+    resposta = client.get("/minhas-entregas")
+    assert resposta.status_code == 200
+    assert b"50,00" in resposta.data
+    assert b"90,00" not in resposta.data
+    assert client.get("/entregas").status_code == 403
+    autenticar(client, conta_b)
+    resposta = client.get("/minhas-entregas")
+    assert resposta.status_code == 200
+    assert b"90,00" in resposta.data
+    assert b"50,00" not in resposta.data

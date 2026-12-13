@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from flask import g
 
 from models import db, Usuario
 
@@ -51,3 +52,6 @@ def autenticar(client, usuario):
     with client.session_transaction() as sessao:
         sessao["_user_id"] = str(usuario.id)
         sessao["_fresh"] = True
+    # O contexto de app permanece ativo para consultas ao banco no teste.
+    # Limpa o usuário em cache ao alternar a conta da sessão.
+    g.pop("_login_user", None)
