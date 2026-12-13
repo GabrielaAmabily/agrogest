@@ -112,7 +112,9 @@ python -m pytest -v
 
 Os testes automatizados carregam a aplicação Flask real e usam um banco SQLite temporário por teste (configurado por `AGROGEST_DATABASE_URI`), sem acessar o banco de desenvolvimento.
 
-A suíte inclui os oito testes originais (cálculos financeiros, estoque, validade e restrições de acesso) e novos cenários de cadastro, login, logout, perfil, CRUD de entregas, permissões e CSRF. A execução anterior à ampliação registrou 8 testes aprovados em 3,57 segundos; execute os comandos acima para obter o resultado da versão atual.
+A suíte contém 18 testes automatizados, abrangendo cadastro, login, logout, edição de perfil, CRUD de entregas, confirmação de pagamento, geração de PDF, isolamento entre fornecedores, CSRF, cálculos financeiros, estoque, validade e restrições de acesso.
+
+Resultado da execução de referência da Aula 08 (13/12/2026): **18 testes aprovados em 4,95 segundos**, Python 3.13.18 e pytest 9.2.0, no commit `2df93d0`. [Evidência no GitHub Actions](https://github.com/GabrielaAmabily/agrogest/actions/runs/49140077113). A automação também executa os testes a cada push na branch `main`.
 
 ## Estrutura do projeto
 
